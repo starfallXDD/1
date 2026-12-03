@@ -2,12 +2,12 @@
         :root {
             /* Light Theme (Default) */
             --bg-color: #880808;
-            --text-color: #880808;
+            --text-color: #dde7e8;
             --primary-color: #4A0404;
             --primary-light: #880808;
             --primary-dark: #4A0404;
             --secondary-bg: #880808;
-            --glass-color: #880808;
+            --glass-color: #dde7e8;
             --card-glass: #880808;
             --line-color: #880808;
             --star-color: #E5B500;
@@ -34,10 +34,10 @@
         /* Dark Theme */
         [data-theme="dark"] {
             --bg-color: #880808;
-            --text-color: #880808;
+            --text-color: #dde7e8;
             --primary-color: #880808;
-            --secondary-bg: #880808;
-            --glass-color: #880808;
+            --secondary-bg: #dde7e8;
+            --glass-color: #dde7e8;
             --card-glass: #880808;
             --line-color: #880808;
             --star-color: #FFFACD;
