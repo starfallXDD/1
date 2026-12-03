@@ -33,7 +33,7 @@ const PROXY_SERVERS = [
 ,
 ];
 //enable if wanted
-const SURF_WEB_ENABLED = false; 
+const SURF_WEB_ENABLED = true; 
 // edit this if wanted (this message is for Doge UB)
 const SURF_INFO_MESSAGE = "<b>Welcome to Surf the Web!</b><br><br>Use the dropdown menu at the top to switch between proxy servers.<br><br><b>Tips:</b><br>- If a site is blocked, try a different server. (All may be blocked, sorry)";
 
@@ -995,7 +995,7 @@ const SURF_INFO_MESSAGE = "<b>Welcome to Surf the Web!</b><br><br>Use the dropdo
                             return; 
                         } else if (!isAuto) {
                             const options = {
-                                suggestedName: 'starfall_save.json',
+                                suggestedName: 'starfallxd_save.json',
                                 types: [{
                                     description: 'StarfallXD Save File',
                                     accept: { 'application/json': ['.json'] },
