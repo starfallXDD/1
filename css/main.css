@@ -1,15 +1,15 @@
           /* --- CORE VARIABLES --- */
         :root {
             /* Light Theme (Default) */
-            --bg-color: #e0e5ec;
-            --text-color: #333333;
+            --bg-color: #880808;
+            --text-color: #880808;
             --primary-color: #4A0404;
             --primary-light: #880808;
             --primary-dark: #4A0404;
             --secondary-bg: #880808;
-            --glass-color: rgba(255, 255, 255, 0.4);
-            --card-glass: rgba(255, 255, 255, 0.65);
-            --line-color: rgba(0, 0, 0, 0.07);
+            --glass-color: #880808;
+            --card-glass: #880808;
+            --line-color: #880808;
             --star-color: #E5B500;
             --toggle-size: 4rem;
             --border-radius: 20px;
@@ -33,13 +33,13 @@
 
         /* Dark Theme */
         [data-theme="dark"] {
-            --bg-color: #1e2023;
-            --text-color: #f0f0f0;
-            --primary-color: ##880808;
-            --secondary-bg: ##880808;
-            --glass-color: rgba(30, 32, 35, 0.6);
-            --card-glass: rgba(40, 44, 52, 0.7);
-            --line-color: rgba(255, 255, 255, 0.08);
+            --bg-color: #880808;
+            --text-color: #880808;
+            --primary-color: #880808;
+            --secondary-bg: #880808;
+            --glass-color: #880808;
+            --card-glass: #880808;
+            --line-color: #880808;
             --star-color: #FFFACD;
             
             --shadow-light-top: -6px -6px 12px #34343e;
