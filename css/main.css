@@ -3,10 +3,10 @@
             /* Light Theme (Default) */
             --bg-color: #e0e5ec;
             --text-color: #333333;
-            --primary-color: #4c68ff;
-            --primary-light: #7c90ff;
-            --primary-dark: #3a50cc;
-            --secondary-bg: #e0e5ec;
+            --primary-color: #4A0404;
+            --primary-light: #880808;
+            --primary-dark: #4A0404;
+            --secondary-bg: #880808;
             --glass-color: rgba(255, 255, 255, 0.4);
             --card-glass: rgba(255, 255, 255, 0.65);
             --line-color: rgba(0, 0, 0, 0.07);
@@ -35,8 +35,8 @@
         [data-theme="dark"] {
             --bg-color: #1e2023;
             --text-color: #f0f0f0;
-            --primary-color: #6a7eff;
-            --secondary-bg: #1e2023;
+            --primary-color: ##880808;
+            --secondary-bg: ##880808;
             --glass-color: rgba(30, 32, 35, 0.6);
             --card-glass: rgba(40, 44, 52, 0.7);
             --line-color: rgba(255, 255, 255, 0.08);
