@@ -5,4 +5,4 @@ compatibility_date = "2026-12-03"
 [[d1_databases]]
 binding = "DB"
 database_name = "starfall-accounts"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "7abb5e1b-18c6-4875-8dde-7c3cc53c37bf"
