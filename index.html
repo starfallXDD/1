@@ -66,7 +66,13 @@
     -webkit-backdrop-filter: blur(10px);
     opacity: 0.82;
     transition: opacity 0.2s ease, transform 0.2s ease;
-    pointer-events: none;
+    cursor: pointer;
+    text-decoration: none;
+    pointer-events: auto;
+  }
+  #creator-credit:hover {
+    opacity: 1;
+    transform: translateY(-2px);
   }
   #creator-credit strong { color: var(--primary-color); }
   body:has(#home-content.active) #creator-credit { display: block; }
@@ -108,7 +114,7 @@
     </div>
 
     <div id="root"></div>
-    <div id="creator-credit" aria-label="Site creator credit">Made by <strong>@nikotruu</strong> on YT</div>
+    <a id="creator-credit" href="https://www.youtube.com/@nikotruu" target="_blank" rel="noopener noreferrer" aria-label="Visit @nikotruu on YouTube">Made by <strong>@nikotruu</strong> on YT</a>
 <script src="js/main.js" defer></script>
 </body>
 </html>
