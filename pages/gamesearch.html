@@ -146,6 +146,20 @@
         
         .remove-btn { color: var(--danger-color); display: none; }
         .showing-recent .remove-btn { display: flex; }
+        #genreFilter { width:100%; padding:14px 15px; border:0; border-radius:12px; background:var(--bg-color); color:var(--text-color); box-shadow:var(--shadow-inset); box-sizing:border-box; font-size:16px; }
+        .achievement-panel { display:none; margin:8px 0 22px; padding:18px; border-radius:16px; background:var(--bg-color); box-shadow:var(--shadow-bottom),var(--shadow-top); }
+        .achievement-panel.active { display:block; }
+        .achievement-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
+        .achievement-heading h2 { margin:0; font-size:1.1rem; }
+        .achievement-progress { color:var(--text-secondary); font-size:.85rem; }
+        .achievement-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+        .achievement { padding:12px; border-radius:12px; background:var(--bg-color); box-shadow:var(--shadow-inset); opacity:.55; min-width:0; }
+        .achievement.unlocked { opacity:1; outline:1px solid var(--primary-color); }
+        .achievement-icon { font-size:1.35rem; margin-bottom:6px; }
+        .achievement-name { font-weight:700; font-size:.9rem; }
+        .achievement-desc { color:var(--text-secondary); font-size:.78rem; margin-top:4px; line-height:1.35; }
+        .achievement-state { color:var(--primary-color); font-size:.72rem; font-weight:700; margin-top:8px; }
+        @media (max-width:420px) { .achievement-grid { grid-template-columns:1fr; } }
 
         /* Status Message */
         #status-message {
@@ -180,11 +194,23 @@
             <select id="categoryFilter">
                 <option value="all">All Games</option>
                 <option value="favorites">❤️ Favorites</option>
-                <option value="recent">🕒 Recent Plays</option>
+                <option value="recent">🕒 Recently Played</option>
+                <option value="achievements">🏆 Achievements</option>
             </select>
-            <input type="text" id="gsearchbar" placeholder="Search 195 games..." autocomplete="off">
+            <select id="genreFilter" aria-label="Filter games by genre">
+                <option value="all">All Genres</option>
+                <option value="action">Action</option><option value="arcade">Arcade</option>
+                <option value="puzzle">Puzzle</option><option value="racing">Racing</option>
+                <option value="sports">Sports</option><option value="platformer">Platformer</option>
+                <option value="strategy">Strategy &amp; Simulation</option><option value="other">Other</option>
+            </select>
+            <input type="text" id="gsearchbar" placeholder="Search games..." autocomplete="off">
         </div>
 
+        <section id="achievement-panel" class="achievement-panel" aria-live="polite">
+            <div class="achievement-heading"><h2>🏆 Your Achievements</h2><span id="achievement-progress" class="achievement-progress"></span></div>
+            <div id="achievement-grid" class="achievement-grid"></div>
+        </section>
         <div id="glist">
             <h2 data-section-name="HTML5 Games" class="section-header">HTML5 Games</h2>
             <button class="game-button" data-game-title="10-minutes-till-dawn" data-game-type="html5" onclick="window.location.href='../games/10-minutes-till-dawn/'">10 Minutes Till Dawn</button>
@@ -397,11 +423,32 @@
         const searchBar = document.getElementById('gsearchbar');
         const categoryFilter = document.getElementById('categoryFilter');
         const statusMsg = document.getElementById('status-message');
+        const genreFilter = document.getElementById('genreFilter');
+        const achievementPanel = document.getElementById('achievement-panel');
+        const achievementGrid = document.getElementById('achievement-grid');
+        const achievementProgress = document.getElementById('achievement-progress');
       //  const themeBtn = document.getElementById('theme-toggle');
         //const themeIcon = themeBtn.querySelector('i');
         
         let favorites = JSON.parse(localStorage.getItem('favGames')) || [];
         let recents = JSON.parse(localStorage.getItem('recentGames')) || [];
+        let totalPlays = Number(localStorage.getItem('totalGamesPlayed') || 0);
+        const achievements = [
+            { id:'first', icon:'🎮', name:'First Steps', desc:'Play your first game.', test:() => totalPlays >= 1 },
+            { id:'five', icon:'⭐', name:'Getting Started', desc:'Play 5 games.', test:() => totalPlays >= 5 },
+            { id:'ten', icon:'🔥', name:'On a Roll', desc:'Play 10 games.', test:() => totalPlays >= 10 },
+            { id:'twentyfive', icon:'🏅', name:'Dedicated Gamer', desc:'Play 25 games.', test:() => totalPlays >= 25 },
+            { id:'fifty', icon:'👑', name:'Legend', desc:'Play 50 games.', test:() => totalPlays >= 50 },
+            { id:'explorer', icon:'🧭', name:'Explorer', desc:'Try 10 different games.', test:() => new Set(JSON.parse(localStorage.getItem('playedGames') || '[]')).size >= 10 }
+        ];
+        function renderAchievements() {
+            const unlocked = achievements.filter(a => a.test()).length;
+            achievementProgress.textContent = unlocked + '/' + achievements.length + ' unlocked';
+            achievementGrid.innerHTML = achievements.map(a => {
+                const done = a.test();
+                return '<div class="achievement ' + (done ? 'unlocked' : '') + '"><div class="achievement-icon">' + a.icon + '</div><div class="achievement-name">' + a.name + '</div><div class="achievement-desc">' + a.desc + '</div><div class="achievement-state">' + (done ? '✓ UNLOCKED' : '🔒 LOCKED') + '</div></div>';
+            }).join('');
+        }
 
         // --- 0. THEME LOGIC ---
         // Check saved preference
@@ -495,7 +542,24 @@
             recents = recents.filter(t => t !== title);
             recents.unshift(title);
             if (recents.length > 20) recents.pop();
+            totalPlays += 1;
+            const played = JSON.parse(localStorage.getItem('playedGames') || '[]');
+            if (!played.includes(title)) played.push(title);
             localStorage.setItem('recentGames', JSON.stringify(recents));
+            localStorage.setItem('playedGames', JSON.stringify(played));
+            localStorage.setItem('totalGamesPlayed', String(totalPlays));
+            renderAchievements();
+        }
+        function getGenre(title) {
+            const t = title.toLowerCase();
+            if (/car|drift|racing|race|moto|drive|kart|bike|rally|subway|temple-run/.test(t)) return 'racing';
+            if (/basket|football|soccer|volley|boxing|sports|tennis|golf|pool|skate/.test(t)) return 'sports';
+            if (/puzzle|2048|chess|sudoku|word|breaklock|cut-the-rope|where-is-the-water|hextris|tetris|brain/.test(t)) return 'puzzle';
+            if (/dadish|vex|fireboy|watergirl|mario|sonic|jump|flappy|geometry|stickman/.test(t)) return 'platformer';
+            if (/strategy|idle|tycoon|simulator|simulation|life|conflict|civilization|kingdom|tower|clicker/.test(t)) return 'strategy';
+            if (/shooter|battle|war|gun|zombie|fight|combat|brawl|1v1|action/.test(t)) return 'action';
+            if (/arcade|dino|crossy|cookie|fish|slope|snake|pong|breakout/.test(t)) return 'arcade';
+            return 'other';
         }
 
         function removeRecent(title) {
@@ -509,6 +573,11 @@
         function filterGames() {
             const query = searchBar.value.toUpperCase().replace(/[- ]/g, '');
             const mode = categoryFilter.value;
+            const genre = genreFilter.value;
+            const achievementsMode = mode === 'achievements';
+            achievementPanel.classList.toggle('active', achievementsMode);
+            glist.style.display = achievementsMode ? 'none' : 'block';
+            if (achievementsMode) { renderAchievements(); statusMsg.style.display = 'none'; return; }
             let visibleCount = 0;
             let sectionCounts = {};
 
@@ -542,8 +611,9 @@
 
                 if (mode === 'favorites') matchesMode = favorites.includes(t);
                 if (mode === 'recent') matchesMode = recents.includes(t);
+                const matchesGenre = genre === 'all' || getGenre(t) === genre;
 
-                if (matchesSearch && matchesMode) {
+                if (matchesSearch && matchesMode && matchesGenre) {
                     w.style.display = 'flex';
                     visibleCount++;
                     if (mode !== 'recent') {
@@ -592,8 +662,10 @@
             }
         }
 
-        searchBar.addEventListener('keyup', filterGames);
+        searchBar.addEventListener('input', filterGames);
         categoryFilter.addEventListener('change', filterGames);
+        genreFilter.addEventListener('change', filterGames);
+        renderAchievements();
         filterGames();
     });
 </script>
