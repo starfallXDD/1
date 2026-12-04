@@ -280,7 +280,7 @@ const SURF_INFO_MESSAGE = "<b>Welcome to Surf the Web!</b><br><br>Use the dropdo
             const [cardsAnimated, setCardsAnimated] = useState(false);
             const [activeTab, setActiveTab] = useState('home');
             const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
-            const [pattern, setPattern] = useState(localStorage.getItem('pattern') || 'stars');
+            const [pattern, setPattern] = useState(localStorage.getItem('pattern') || 'snow');
             const [gradientEnabled, setGradientEnabled] = useState(() => localStorage.getItem('gradientEnabled') !== 'false');
             
             const [modalState, setModalState] = useState({ isActive: false, message: '' });
@@ -1303,10 +1303,10 @@ const SURF_INFO_MESSAGE = "<b>Welcome to Surf the Web!</b><br><br>Use the dropdo
                         e('select', { id: 'pattern-select', value: pattern, onChange: (e) => setPattern(e.target.value) },
                             e('option', { value: 'lines' }, 'Lines'),
                             e('option', { value: 'dots' }, 'Dots'),
-                            e('option', { value: 'stars' }, 'Stars (Default)'),
+                            e('option', { value: 'stars' }, 'Stars'),
                             e('option', { value: 'stripes' }, 'Scanlines'),
                             e('option', { value: 'hexagons' }, 'Hexagons'),
-                            e('option', { value: 'snow' }, 'Starfall'), 
+                            e('option', { value: 'snow' }, 'Starfall (Default)'), 
                             e('option', { value: 'waves' }, 'Waves'),
                             e('option', { value: 'none' }, 'None')
                         )
