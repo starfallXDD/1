@@ -47,48 +47,48 @@
     <script src="https://cdn.pubnub.com/sdk/javascript/pubnub.7.1.2.min.js"></script>
 
 <link rel="stylesheet" href="css/main.css">
+<style>
+  #creator-credit {
+    display: none;
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 1200;
+    padding: 9px 13px;
+    border: 1px solid var(--line-color);
+    border-radius: 12px;
+    background: var(--card-glass);
+    color: var(--text-color);
+    font: 600 12px/1.2 sans-serif;
+    letter-spacing: 0.2px;
+    box-shadow: var(--shadow-light-bottom);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 0.82;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  #creator-credit strong { color: var(--primary-color); }
+  body:has(#home-content.active) #creator-credit { display: block; }
+  @media (max-width: 600px) {
+    #creator-credit { left: 10px; bottom: 10px; font-size: 11px; }
+  }
+</style>
 </head>
 <body>
   <noscript>
   <style>
-    /* 1. Reset standard styles to ensure full coverage */
-    body {
-      margin: 0;
-      padding: 0;
-      overflow: hidden; /* Prevents scrolling the underlying content */
-    }
-
-    /* 2. Style the link to be a full-screen block */
+    body { margin: 0; padding: 0; overflow: hidden; }
     .noscript-link {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 2147483647; /* Maximum Z-Index to ensure it's on top */
-      background-color: var(--bg-color); /* Background color (White) */
-      text-decoration: none; /* Remove underline */
-      color: #333; /* Text color */
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      text-align: center;
-      color: var( --primary-color);
-      font-family: sans-serif;
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      z-index: 2147483647; background-color: var(--bg-color);
+      text-decoration: none; color: #333; display: flex;
+      justify-content: center; align-items: center; cursor: pointer;
+      text-align: center; color: var(--primary-color); font-family: sans-serif;
     }
-
-    /* 3. Hover effect to indicate it is clickable */
-    .noscript-link:hover {
-      background-color: #f8f8f8;
-    }
-
-    .content-box {
-      max-width: 600px;
-      padding: 20px;
-    }
+    .noscript-link:hover { background-color: #f8f8f8; }
+    .content-box { max-width: 600px; padding: 20px; }
   </style>
-
   <a href="https://www.enable-javascript.com/" class="noscript-link" target="_blank" rel="noopener noreferrer">
     <div class="content-box">
       <h1>JavaScript is required</h1>
@@ -108,6 +108,7 @@
     </div>
 
     <div id="root"></div>
+    <div id="creator-credit" aria-label="Site creator credit">Made by <strong>@nikotruu</strong> on YT</div>
 <script src="js/main.js" defer></script>
 </body>
 </html>
