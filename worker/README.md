@@ -19,7 +19,7 @@ Usernames must be 3–20 characters using letters, numbers, underscores, or hyph
 
    ```bash
    npx wrangler login
-   npx wrangler d1 execute starfall-accounts --remote --file=worker/schema.sql
+   npx wrangler d1 execute starfall-accounts --remote --file=worker/schema.sql --config worker/wrangler.toml
    npx wrangler deploy --config worker/wrangler.toml
    ```
 
