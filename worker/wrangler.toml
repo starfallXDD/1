@@ -1,0 +1,8 @@
+name = "starfall-accounts"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "starfall-accounts"
+database_id = "REPLACE_WITH_DATABASE_ID"
