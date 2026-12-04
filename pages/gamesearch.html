@@ -696,8 +696,10 @@
             wrapper.appendChild(actions);
 
             // New Click Logic
-            btn.onclick = () => {
+            btn.onclick = async () => {
                 addToRecent(title);
+                clearTimeout(accountSyncTimer);
+                await accountSyncNow();
                 window.location.href = url;
             };
         });
