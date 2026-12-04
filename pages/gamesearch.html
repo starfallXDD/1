@@ -161,6 +161,22 @@
         .achievement-state { color:var(--primary-color); font-size:.72rem; font-weight:700; margin-top:8px; }
         @media (max-width:420px) { .achievement-grid { grid-template-columns:1fr; } }
 
+        .account-panel { margin:0 0 22px; padding:16px; border-radius:16px; background:var(--bg-color); box-shadow:var(--shadow-bottom),var(--shadow-top); }
+        .account-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+        .account-state { color:var(--text-secondary); font-size:.78rem; }
+        .account-fields { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+        .account-fields input { min-width:0; width:100%; box-sizing:border-box; padding:12px; border:0; border-radius:10px; background:var(--bg-color); color:var(--text-color); box-shadow:var(--shadow-inset); font-size:14px; }
+        .account-actions { display:flex; gap:9px; margin-top:10px; }
+        .account-actions button { flex:1; border:0; border-radius:10px; padding:11px; color:var(--text-color); background:var(--bg-color); box-shadow:var(--shadow-bottom),var(--shadow-top); font-weight:700; cursor:pointer; }
+        .account-actions button.primary { color:#fff; background:var(--primary-color); }
+        .account-actions button:disabled { opacity:.55; cursor:wait; }
+        #account-user { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        #account-welcome { font-weight:700; overflow-wrap:anywhere; }
+        #account-message { min-height:1.2em; margin-top:10px; color:var(--text-secondary); font-size:.8rem; line-height:1.4; }
+        .account-note { margin:9px 0 0; color:var(--text-secondary); font-size:.72rem; line-height:1.4; }
+        @media(max-width:420px) { .account-fields { grid-template-columns:1fr; } }
+
+
         /* Status Message */
         #status-message {
             display: none; margin-top: 30px; text-align: center; padding: 15px;
@@ -190,6 +206,26 @@
     <div class="box">
         <h1>Nova Hub</h1>
         
+        <section id="account-panel" class="account-panel" aria-label="Starfall account">
+            <div class="account-heading"><strong>☁️ Starfall Account</strong><span id="account-state" class="account-state">Not signed in</span></div>
+            <div id="account-auth">
+                <div class="account-fields">
+                    <input id="account-username" type="text" maxlength="20" minlength="3" autocomplete="username" placeholder="Username (3–20 characters)">
+                    <input id="account-password" type="password" maxlength="128" autocomplete="current-password" placeholder="Password (8+ characters)">
+                </div>
+                <div class="account-actions">
+                    <button type="button" id="account-login" class="primary">Log In</button>
+                    <button type="button" id="account-register">Create Account</button>
+                </div>
+            </div>
+            <div id="account-user" hidden>
+                <span id="account-welcome"></span>
+                <button type="button" id="account-logout" class="icon-btn" title="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+            <div id="account-message" role="status" aria-live="polite">Log in to sync achievements, favorites, and recently played games across devices.</div>
+            <p class="account-note">No email or verification code. Usernames use letters, numbers, _ or -. Passwords must be at least 8 characters. There is no password reset if you forget it.</p>
+        </section>
+
         <div class="controls">
             <select id="categoryFilter">
                 <option value="all">All Games</option>
@@ -417,6 +453,7 @@
     </div>
 </div>
 
+<script src="account-config.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const glist = document.getElementById('glist');
@@ -433,6 +470,151 @@
         let favorites = JSON.parse(localStorage.getItem('favGames')) || [];
         let recents = JSON.parse(localStorage.getItem('recentGames')) || [];
         let totalPlays = Number(localStorage.getItem('totalGamesPlayed') || 0);
+
+        const accountAuth = document.getElementById('account-auth');
+        const accountUser = document.getElementById('account-user');
+        const accountState = document.getElementById('account-state');
+        const accountWelcome = document.getElementById('account-welcome');
+        const accountMessage = document.getElementById('account-message');
+        const accountUsername = document.getElementById('account-username');
+        const accountPassword = document.getElementById('account-password');
+        const accountLogin = document.getElementById('account-login');
+        const accountRegister = document.getElementById('account-register');
+        const accountLogout = document.getElementById('account-logout');
+        let accountToken = localStorage.getItem('starfallAccountToken') || '';
+        let accountReady = false;
+        let accountSyncTimer = null;
+        let accountSyncBusy = false;
+
+        function accountSetMessage(message, isError) {
+            accountMessage.textContent = message;
+            accountMessage.style.color = isError ? 'var(--danger-color)' : 'var(--text-secondary)';
+        }
+        function accountRender(user) {
+            const signedIn = !!user;
+            accountAuth.hidden = signedIn;
+            accountUser.hidden = !signedIn;
+            accountState.textContent = signedIn ? 'Signed in · cloud sync on' : 'Not signed in';
+            accountWelcome.textContent = signedIn ? 'Logged in as ' + user.username : '';
+        }
+        async function accountRequest(path, options) {
+            const base = window.STARFALL_API_URL;
+            if (!base || base.includes('REPLACE-WITH-YOUR-WORKER')) throw new Error('The account server has not been connected yet. Finish the Cloudflare setup first.');
+            const headers = Object.assign({ 'Content-Type': 'application/json' }, (options && options.headers) || {});
+            if (accountToken) headers.Authorization = 'Bearer ' + accountToken;
+            const result = await fetch(base.replace(/\/+$/, '') + path, Object.assign({ method: 'GET', headers, mode: 'cors', credentials: 'omit' }, options || {}, { headers }));
+            const data = await result.json().catch(() => ({}));
+            if (!result.ok) throw new Error(data.error || 'Account request failed. Please try again.');
+            return data;
+        }
+        function accountSnapshot() {
+            return {
+                favorites: favorites.slice(),
+                recents: recents.slice(0, 20),
+                playedGames: JSON.parse(localStorage.getItem('playedGames') || '[]'),
+                totalPlays: totalPlays
+            };
+        }
+        function accountSaveLocal(progress) {
+            favorites = Array.from(new Set(progress.favorites || []));
+            recents = Array.from(new Set(progress.recents || [])).slice(0, 20);
+            const played = Array.from(new Set(progress.playedGames || []));
+            totalPlays = Math.max(0, Number(progress.totalPlays) || 0);
+            localStorage.setItem('favGames', JSON.stringify(favorites));
+            localStorage.setItem('recentGames', JSON.stringify(recents));
+            localStorage.setItem('playedGames', JSON.stringify(played));
+            localStorage.setItem('totalGamesPlayed', String(totalPlays));
+            document.querySelectorAll('.game-wrapper').forEach(wrapper => {
+                const title = wrapper.dataset.gameTitle;
+                const heart = wrapper.querySelector('.icon-btn:not(.remove-btn)');
+                if (heart) heart.classList.toggle('is-favorite', favorites.includes(title));
+            });
+            renderAchievements();
+            filterGames();
+        }
+        function accountMerge(local, remote) {
+            if (!remote) return local;
+            return {
+                favorites: Array.from(new Set([...(remote.favorites || []), ...(local.favorites || [])])),
+                recents: Array.from(new Set([...(local.recents || []), ...(remote.recents || [])])).slice(0, 20),
+                playedGames: Array.from(new Set([...(remote.playedGames || []), ...(local.playedGames || [])])),
+                totalPlays: Math.max(Number(local.totalPlays) || 0, Number(remote.totalPlays) || 0)
+            };
+        }
+        async function accountSyncNow() {
+            if (!accountToken || !accountReady || accountSyncBusy) return;
+            accountSyncBusy = true;
+            try {
+                await accountRequest('/api/progress', { method: 'PUT', body: JSON.stringify({ progress: accountSnapshot() }) });
+                accountSetMessage('✓ Your progress is saved to your account.', false);
+            } catch (error) {
+                accountSetMessage(error.message, true);
+            } finally {
+                accountSyncBusy = false;
+            }
+        }
+        function accountQueueSync() {
+            if (!accountToken || !accountReady) return;
+            clearTimeout(accountSyncTimer);
+            accountSetMessage('Saving progress to your account…', false);
+            accountSyncTimer = setTimeout(accountSyncNow, 650);
+        }
+        async function accountAuthenticate(route) {
+            const username = accountUsername.value.trim();
+            const password = accountPassword.value;
+            if (!username || !password) { accountSetMessage('Enter both a username and password.', true); return; }
+            accountLogin.disabled = accountRegister.disabled = true;
+            accountSetMessage(route === '/api/login' ? 'Logging in…' : 'Creating your account…', false);
+            try {
+                const result = await accountRequest(route, { method: 'POST', body: JSON.stringify({ username, password }) });
+                accountToken = result.token;
+                localStorage.setItem('starfallAccountToken', accountToken);
+                accountPassword.value = '';
+                accountRender(result.user);
+                accountReady = false;
+                const local = accountSnapshot();
+                const cloud = await accountRequest('/api/progress');
+                const merged = accountMerge(local, cloud.progress);
+                accountSaveLocal(merged);
+                accountReady = true;
+                await accountSyncNow();
+                accountSetMessage('Welcome, ' + result.user.username + '! Your progress is syncing.', false);
+            } catch (error) {
+                accountSetMessage(error.message, true);
+            } finally {
+                accountLogin.disabled = accountRegister.disabled = false;
+            }
+        }
+        accountLogin.addEventListener('click', () => accountAuthenticate('/api/login'));
+        accountRegister.addEventListener('click', () => accountAuthenticate('/api/register'));
+        accountPassword.addEventListener('keydown', event => { if (event.key === 'Enter') accountAuthenticate('/api/login'); });
+        accountLogout.addEventListener('click', async () => {
+            try { await accountRequest('/api/logout', { method: 'POST', body: '{}' }); } catch (_) {}
+            accountToken = '';
+            accountReady = false;
+            localStorage.removeItem('starfallAccountToken');
+            accountRender(null);
+            accountSetMessage('You are logged out. This browser still keeps its local progress.', false);
+        });
+        async function accountInitialize() {
+            if (!accountToken) { accountRender(null); accountReady = true; return; }
+            try {
+                const me = await accountRequest('/api/me');
+                accountRender(me.user);
+                const local = accountSnapshot();
+                const cloud = await accountRequest('/api/progress');
+                accountSaveLocal(accountMerge(local, cloud.progress));
+                accountReady = true;
+                await accountSyncNow();
+            } catch (error) {
+                accountToken = '';
+                localStorage.removeItem('starfallAccountToken');
+                accountRender(null);
+                accountReady = true;
+                accountSetMessage(error.message + ' Your local progress is still available.', true);
+            }
+        }
+
         const achievements = [
             { id:'first', icon:'🎮', name:'First Steps', desc:'Play your first game.', test:() => totalPlays >= 1 },
             { id:'five', icon:'⭐', name:'Getting Started', desc:'Play 5 games.', test:() => totalPlays >= 5 },
@@ -535,6 +717,7 @@
                 btn.classList.add('is-favorite');
             }
             localStorage.setItem('favGames', JSON.stringify(favorites));
+            accountQueueSync();
             if (categoryFilter.value === 'favorites') filterGames();
         }
 
@@ -549,6 +732,7 @@
             localStorage.setItem('playedGames', JSON.stringify(played));
             localStorage.setItem('totalGamesPlayed', String(totalPlays));
             renderAchievements();
+            accountQueueSync();
         }
         function getGenre(title) {
             const t = title.toLowerCase();
@@ -565,6 +749,7 @@
         function removeRecent(title) {
             recents = recents.filter(t => t !== title);
             localStorage.setItem('recentGames', JSON.stringify(recents));
+            accountQueueSync();
             filterGames();
         }
 
@@ -667,6 +852,7 @@
         genreFilter.addEventListener('change', filterGames);
         renderAchievements();
         filterGames();
+        accountInitialize();
     });
 </script>
 
