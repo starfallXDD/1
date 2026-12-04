@@ -16,9 +16,9 @@ function randomHex(byteCount){const bytes=new Uint8Array(byteCount);crypto.getRa
 function validUsername(username){return typeof username==="string"&&/^[A-Za-z0-9_-]{3,20}$/.test(username);}
 function validPassword(password){return typeof password==="string"&&password.length>=8&&password.length<=128;}
 async function getSession(request,env){const header=request.headers.get("Authorization")||"";if(!header.startsWith("Bearer "))return null;const token=header.slice(7);if(!/^[a-f0-9]{64}$/.test(token))return null;return await env.DB.prepare("SELECT sessions.user_id, users.username FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>?").bind(await sha256(token),Date.now()).first();}
-async function rateLimitKey(request,username){return sha256((request.headers.get("CF-Connecting-IP")||"unknown")+"|"+String(username||"").toLowerCase());}
+async function rateLimitKey(request,username){return sha256(request.headers.get("CF-Connecting-IP")||"unknown");}
 async function tooManyAttempts(env,key){const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM auth_attempts WHERE attempt_key=? AND attempted_at>?").bind(key,Date.now()-900000).first();return Number(row&&row.count||0)>=10;}
-async function recordFailedAttempt(env,key){await env.DB.prepare("INSERT INTO auth_attempts (attempt_key,attempted_at) VALUES (?,?)").bind(key,Date.now()).run();}
+async function recordFailedAttempt(env,key){const now=Date.now();await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at < ?").bind(now-86400000).run();await env.DB.prepare("INSERT INTO auth_attempts (attempt_key,attempted_at) VALUES (?,?)").bind(key,now).run();}
 function cleanProgress(input){if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("Invalid progress data.");const strings=(v,max)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==="string"&&/^[a-z0-9-]{1,100}$/i.test(x)).slice(0,max))]:[];return{favorites:strings(input.favorites,1000),recents:strings(input.recents,20),playedGames:strings(input.playedGames,2000),totalPlays:Number.isSafeInteger(input.totalPlays)&&input.totalPlays>=0?Math.min(input.totalPlays,10000000):0};}
 async function handle(request,env){
  const origin=request.headers.get("Origin")||"";
@@ -30,7 +30,7 @@ async function handle(request,env){
    const body=await readJson(request),username=String(body.username||"").trim(),password=body.password;
    if(!validUsername(username))return jsonError("Username must be 3–20 characters and use only letters, numbers, _ or -.",400,origin);
    if(!validPassword(password))return jsonError("Password must be between 8 and 128 characters.",400,origin);
-   const key=await rateLimitKey(request,username);if(await tooManyAttempts(env,key))return jsonError("Too many attempts. Try again in 15 minutes.",429,origin);
+   const key=await rateLimitKey(request,username);if(await tooManyAttempts(env,key))return jsonError("Too many attempts. Try again in 15 minutes.",429,origin);await recordFailedAttempt(env,key);
    const normalized=username.toLowerCase(),existing=await env.DB.prepare("SELECT id FROM users WHERE username_normalized=?").bind(normalized).first();
    if(existing)return jsonError("That username is already taken.",409,origin);
    const userId=randomHex(16),salt=randomHex(16),passwordHash=await hashPassword(password,salt),now=Date.now();
